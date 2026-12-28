@@ -11,11 +11,24 @@ the tool:
    versioned rule table (`data/classification_rules.yaml`). Classification uses the
    Altium library metadata (primary) and the `.lib` model structure (fallback).
    Every decision records the rule that fired — nothing is guessed.
-2. **Selects an application circuit** and test procedure from
-   `data/testplan_map.yaml`, drawing on a catalog of the application circuits
-   shipped with LTspice (`data/application_circuits.json`, generated).
-3. **Runs the circuit** in LTspice (headless, via Wine batch mode) and emits a
-   per-component JSON report in `reports/`.
+2. **Selects an application circuit** from the circuits shipped with LTspice
+   (cataloged in `data/application_circuits.json`, generated) via
+   `data/testplan_map.yaml`: per component type a list of candidate circuits,
+   each with a *slot* (the component instance to replace) and a *probe* net.
+   Among the candidates, the slot whose nominal value is closest to the part's
+   primary value wins (log scale, same physical quantity only).
+3. **Runs the circuit twice** in LTspice (headless, via Wine) — unmodified
+   (baseline) and with the WE model substituted into the slot — and emits a
+   per-component JSON report in `reports/` comparing the probe waveform.
+
+Substitution keeps the schematic untouched: the slot instance keeps its symbol
+and position; only its electrical binding changes (`Prefix` → `X`, `Value` →
+WE model name) and the model library is included with `.inc`. LTspice is
+driven as `-netlist` (schematic → netlist) followed by `-b` (batch run),
+because `-b` directly on an `.asc` hangs under Wine.
+
+No jigs or synthetic test harnesses are used — only the application circuits
+that ship with LTspice (`examples/Educational`, `examples/jigs`).
 
 ## External dependencies (expected in the parent folder `~/Projects`)
 

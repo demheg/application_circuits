@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from .classify import Classification
-from .runner import SimulationError, run_ac_impedance
-from .testplan import TestPlan
+from .runner import SimulationError, run_in_application
+from .testplan import TestPlan, select_application
+from .values import parse_we_model
 
 
 def build_report(
@@ -20,42 +21,49 @@ def build_report(
     simulate: bool = True,
     work_root: Path | None = None,
 ) -> dict[str, Any]:
-    related = []
-    for circuit in plan.circuits:
-        entry: dict[str, Any] = {"path": circuit}
-        if catalog and circuit in catalog:
-            info = catalog[circuit]
-            entry.update(
-                {
-                    "category": info.get("category"),
-                    "analyses": info.get("analyses"),
-                    "description": info.get("description"),
-                }
-            )
-        related.append(entry)
+    parsed_value = (
+        parse_we_model(str(inventory_entry["subckt"]))
+        if inventory_entry and inventory_entry.get("subckt")
+        else None
+    )
+    part_value = parsed_value[0] if parsed_value else None
+    part_kind = parsed_value[1] if parsed_value else None
+    selection = select_application(plan, catalog, part_value, part_kind)
 
     simulation: dict[str, Any]
     if not simulate:
         simulation = {"status": "skipped", "reason": "simulation disabled"}
-    elif plan.jig is None:
-        simulation = {"status": "skipped", "reason": f"no jig defined for type {plan.type!r}"}
     elif not inventory_entry:
         simulation = {"status": "skipped", "reason": "no LTspice model found for article"}
+    elif inventory_entry.get("encrypted"):
+        simulation = {"status": "skipped", "reason": "encrypted model cannot be inspected"}
+    elif not plan.applications:
+        simulation = {
+            "status": "skipped",
+            "reason": f"no application circuit mapped for type {plan.type!r}",
+        }
     elif inventory_entry.get("node_count") != 2:
         simulation = {
             "status": "skipped",
-            "reason": f"jig {plan.jig!r} supports 2-terminal models only, "
+            "reason": "substitution supports 2-terminal models only, "
             f"model has {inventory_entry.get('node_count')} nodes",
         }
-    elif inventory_entry.get("encrypted"):
-        simulation = {"status": "skipped", "reason": "encrypted model cannot be inspected"}
+    elif selection is None:
+        simulation = {
+            "status": "skipped",
+            "reason": "no application circuit with a compatible slot found",
+        }
     else:
+        application, slot_info = selection
         try:
-            simulation = run_ac_impedance(
+            simulation = run_in_application(
                 subckt=str(inventory_entry["subckt"]),
                 lib_file=str(inventory_entry["lib_file"]),
+                application=application.as_dict(),
                 work_dir=work_root / classification.article if work_root else None,
             )
+            simulation["part_value_si"] = part_value
+            simulation["slot_nominal"] = slot_info
         except SimulationError as exc:
             simulation = {"status": "error", "reason": str(exc)}
 
@@ -65,7 +73,6 @@ def build_report(
         "testplan": plan.as_dict(),
         "model": inventory_entry,
         "metadata": metadata,
-        "related_application_circuits": related,
         "simulation": simulation,
     }
 

@@ -16,6 +16,7 @@ SYMATTR InstName V1
 SYMATTR Value 24
 SYMBOL cap 200 48 R0
 SYMATTR InstName C1
+SYMATTR Value 10n
 TEXT 144 144 Left 2 !.ac dec 100 1 1G
 TEXT 24 -256 Left 4 ;EMI filter test bench
 """
@@ -30,6 +31,28 @@ def test_parse_asc_extracts_symbols_directives_sources(tmp_path):
     assert parsed["directives"] == [".ac dec 100 1 1G"]
     assert parsed["sources"] == ["24"]
     assert "EMI filter test bench" in parsed["description"]
+
+
+def test_parse_asc_extracts_passive_slots(tmp_path):
+    asc = tmp_path / "sample.asc"
+    asc.write_text(ASC_SAMPLE)
+    parsed = _parse_asc(asc)
+    assert parsed["passive_slots"] == {"C1": {"symbol": "cap", "value": "10n", "value_si": 10e-9}}
+
+
+def test_parse_asc_slot_with_window_lines_before_symattr(tmp_path):
+    asc = tmp_path / "sample.asc"
+    asc.write_text(
+        "Version 4\n"
+        "SYMBOL ind 1552 1136 R270\n"
+        "WINDOW 0 32 56 VTop 2\n"
+        "WINDOW 3 5 56 VBottom 2\n"
+        "SYMATTR InstName L1\n"
+        "SYMATTR Value 150u\n"
+        "TEXT 144 144 Left 2 !.tran 4m startup\n"
+    )
+    parsed = _parse_asc(asc)
+    assert parsed["passive_slots"] == {"L1": {"symbol": "ind", "value": "150u", "value_si": 150e-6}}
 
 
 def test_categorize_keyword_rules():

@@ -22,9 +22,13 @@ def _inventory() -> dict[str, Any]:
     return cached if cached is not None else build_inventory()
 
 
-def _catalog() -> dict[str, Any] | None:
+def _catalog() -> dict[str, Any]:
     data = _load_json(CIRCUIT_CATALOG_JSON)
-    return dict(data) if data is not None else None
+    if data is None:
+        from .circuit_catalog import build_catalog
+
+        data = build_catalog()
+    return dict(data)
 
 
 def cmd_export_metadata(_args: argparse.Namespace) -> int:

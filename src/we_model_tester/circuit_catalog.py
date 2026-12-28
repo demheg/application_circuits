@@ -15,6 +15,9 @@ from typing import Any
 import yaml
 
 from .config import CIRCUIT_CATALOG_JSON, CIRCUIT_OVERRIDES, LTSPICE_EXAMPLES_DIR
+from .values import parse_ltspice_value
+
+SLOT_SYMBOLS = {"cap", "ind", "res", "ferrite"}
 
 SYMBOL_RE = re.compile(r"^SYMBOL\s+(\S+)", re.IGNORECASE)
 TEXT_RE = re.compile(r"^TEXT\s+\S+\s+\S+\s+\S+\s+\S+\s+(.*)$", re.IGNORECASE)
@@ -60,19 +63,41 @@ def _parse_asc(path: Path) -> dict[str, Any]:
     directives: list[str] = []
     comments: list[str] = []
     sources: list[str] = []
+    slots: dict[str, dict[str, Any]] = {}
     pending_source = False
+    pending_slot: dict[str, Any] | None = None
 
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    def flush_slot() -> None:
+        nonlocal pending_slot
+        if pending_slot and pending_slot.get("instname"):
+            slots[pending_slot["instname"]] = {
+                "symbol": pending_slot["symbol"],
+                "value": pending_slot.get("value"),
+                "value_si": parse_ltspice_value(pending_slot.get("value")),
+            }
+        pending_slot = None
+
+    for line in path.read_text(encoding="cp1252", errors="replace").splitlines():
         sym = SYMBOL_RE.match(line)
         if sym:
+            flush_slot()
             name = sym.group(1)
             symbols.append(name)
             pending_source = name.lower() in SOURCE_SYMBOLS
+            if name.lower() in SLOT_SYMBOLS:
+                pending_slot = {"symbol": name.lower()}
             continue
         attr = SYMATTR_RE.match(line)
-        if attr and pending_source and attr.group(1).lower() in ("value", "value2"):
-            sources.append(attr.group(2).strip())
+        if attr:
+            key, val = attr.group(1).lower(), attr.group(2).strip()
+            if pending_slot is not None and key in ("instname", "value"):
+                pending_slot[key] = val
+            if pending_source and key in ("value", "value2"):
+                sources.append(val)
             continue
+        if line.upper().startswith("WINDOW "):
+            continue  # part of the current instance block
+        flush_slot()
         text = TEXT_RE.match(line)
         if text:
             content = text.group(1).strip()
@@ -80,6 +105,7 @@ def _parse_asc(path: Path) -> dict[str, Any]:
                 directives.append(content[1:].strip())
             elif content.startswith(";"):
                 comments.append(content[1:].strip())
+    flush_slot()
 
     analyses = sorted(
         {m.group(1).lower() for d in directives if (m := ANALYSIS_RE.match(d.strip()))}
@@ -90,6 +116,7 @@ def _parse_asc(path: Path) -> dict[str, Any]:
         "directives": sorted(directives),
         "sources": sorted(set(sources)),
         "description": " ".join(comments)[:500],
+        "passive_slots": dict(sorted(slots.items())),
     }
 
 
