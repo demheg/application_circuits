@@ -23,12 +23,22 @@ the tool:
 
 Substitution keeps the schematic untouched: the slot instance keeps its symbol
 and position; only its electrical binding changes (`Prefix` → `X`, `Value` →
-WE model name) and the model library is included with `.inc`. LTspice is
-driven as `-netlist` (schematic → netlist) followed by `-b` (batch run),
-because `-b` directly on an `.asc` hangs under Wine.
+WE model name) and the model library is included with `.inc`. For 4-pin
+magnetics (common-mode chokes, coupled inductors, 2-winding transformers) a
+pair of coupled inductors plus their `K` statement is replaced by the WE
+subcircuit in the generated netlist. LTspice is driven as `-netlist`
+(schematic → netlist) followed by `-b` (batch run), because `-b` directly on
+an `.asc` hangs under Wine.
 
 No jigs or synthetic test harnesses are used — only the application circuits
 that ship with LTspice (`examples/Educational`, `examples/jigs`).
+
+Coverage: ~89% of the ~10k WE library articles are simulatable this way
+(all 2-terminal capacitors, ferrites, inductors, resistors, TVS diodes and
+LEDs, plus 4-pin common-mode chokes/coupled inductors/transformers). The rest
+is skipped with a recorded reason: antennas and optocouplers (no matching
+slots in shipped circuits), encrypted power modules, and magnetics with more
+than 4 pins (aux-winding transformers, 3-winding chokes).
 
 ## External dependencies (expected in the parent folder `~/Projects`)
 

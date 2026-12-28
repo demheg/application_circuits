@@ -18,14 +18,19 @@ from .values import SLOT_KIND
 @dataclass(frozen=True)
 class Application:
     circuit: str
-    slot: str
+    slots: tuple[str, ...]
     probe: str
     note: str = ""
+
+    @property
+    def slot(self) -> str:
+        """First (or only) slot instance name."""
+        return self.slots[0]
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "circuit": self.circuit,
-            "slot": self.slot,
+            "slots": list(self.slots),
             "probe": self.probe,
             "note": self.note,
         }
@@ -58,7 +63,7 @@ def plan_for(component_type: str) -> TestPlan:
         applications=tuple(
             Application(
                 circuit=str(a["circuit"]),
-                slot=str(a["slot"]),
+                slots=((str(a["slot"]),) if "slot" in a else tuple(str(s) for s in a["slots"])),
                 probe=str(a["probe"]),
                 note=str(a.get("note", "")),
             )
@@ -83,10 +88,13 @@ def select_application(
         entry = (catalog or {}).get(app.circuit)
         if entry is None:
             continue
-        slot_info = (entry.get("passive_slots") or {}).get(app.slot)
-        if slot_info is None:
+        catalog_slots = entry.get("passive_slots") or {}
+        slot_info = catalog_slots.get(app.slot)
+        if slot_info is None or any(s not in catalog_slots for s in app.slots):
             continue
-        if plan.slot_symbol and slot_info.get("symbol") != plan.slot_symbol:
+        if plan.slot_symbol and any(
+            catalog_slots[s].get("symbol") != plan.slot_symbol for s in app.slots
+        ):
             continue
         slot_value = slot_info.get("value_si")
         slot_kind = SLOT_KIND.get(str(slot_info.get("symbol")))

@@ -1,117 +1,126 @@
 # Maps each component type to application circuits shipped with LTspice.
 #
-#   slot_symbol  - schematic symbol kind the part substitutes into (cap/ind)
+#   slot_symbol  - schematic symbol kind the part substitutes into
+#                  (cap/ind/res/varistor/varactor); pair substitutions
+#                  (4-pin magnetics) use "ind" with two slots
 #   applications - candidate circuits; each entry:
 #       circuit  - .asc path relative to the LTspice examples folder
-#       slot     - InstName of the component instance the WE model replaces
+#       slot     - InstName of the instance the WE model replaces, or
+#       slots    - two coupled inductors replaced by one 4-pin model
 #       probe    - net whose waveform is recorded (circuit output)
 #       note     - why this circuit is a sensible application for the type
 #
-# Selection is deterministic: among applications whose slot exists and matches
-# slot_symbol, the one whose slot nominal value is closest (log scale) to the
-# part's primary value wins; ties/unknown values fall back to file order.
+# Selection is deterministic: among applications whose slots exist and match
+# slot_symbol, the one whose slot nominal value is closest (log scale, same
+# physical quantity only) to the part's primary value wins; ties/unknown
+# values fall back to file order.
 # Types without applications are classified and reported but not simulated.
+#
+# All jig circuits below were vetted to run headless in Wine batch mode.
 
 mlcc:
   slot_symbol: cap
   applications:
-    - circuit: Educational/passive.asc
-      slot: C1
-      probe: OUT
-      note: 5th-order passive LC ladder filter, AC sweep 13kHz-24kHz
-    - circuit: Educational/Cohn.asc
-      slot: C1
-      probe: OUT
-      note: narrowband bandpass filter, AC sweep 10MHz-22MHz
+    - {circuit: jigs/6409.asc, slot: C1, probe: N005, note: 100nF capacitor in LTC6409 ADC driver jig}
+    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: jigs/AD4695.asc, slot: CREF, probe: ref, note: 1uF reference capacitor in AD4695 ADC jig}
+    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
+    - {circuit: Educational/Cohn.asc, slot: C1, probe: OUT, note: ~22-47pF in 10-22MHz bandpass}
 
 film_capacitor:
   slot_symbol: cap
   applications:
-    - circuit: Educational/passive.asc
-      slot: C1
-      probe: OUT
-      note: 5th-order passive LC ladder filter, AC sweep 13kHz-24kHz
+    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
 
 x_capacitor:
   slot_symbol: cap
   applications:
-    - circuit: Educational/passive.asc
-      slot: C1
-      probe: OUT
-      note: filter capacitor position in passive LC ladder (no mains EMI bench ships with LTspice)
+    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
+    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
 
 y_capacitor:
   slot_symbol: cap
   applications:
-    - circuit: Educational/passive.asc
-      slot: C1
-      probe: OUT
-      note: filter capacitor position in passive LC ladder (no mains EMI bench ships with LTspice)
-
-chip_bead_ferrite:
-  slot_symbol: ind
-  applications:
-    - circuit: Educational/Cohn.asc
-      slot: L1
-      probe: OUT
-      note: series loss element in 10MHz-22MHz bandpass filter
-    - circuit: Educational/passive.asc
-      slot: L1
-      probe: OUT
-      note: series loss element in 13kHz-24kHz ladder filter
-
-signal_inductor:
-  slot_symbol: ind
-  applications:
-    - circuit: Educational/Cohn.asc
-      slot: L1
-      probe: OUT
-      note: resonator inductor in 10MHz-22MHz bandpass filter
-    - circuit: Educational/passive.asc
-      slot: L1
-      probe: OUT
-      note: ladder inductor in 13kHz-24kHz passive filter
-
-filter_inductor:
-  slot_symbol: ind
-  applications:
-    - circuit: Educational/Cohn.asc
-      slot: L1
-      probe: OUT
-      note: filter inductor in 10MHz-22MHz bandpass filter
-    - circuit: Educational/passive.asc
-      slot: L1
-      probe: OUT
-      note: filter inductor in 13kHz-24kHz ladder filter
-
-power_inductor:
-  slot_symbol: ind
-  applications:
-    - circuit: jigs/1076.asc
-      slot: L1
-      probe: OUT
-      note: energy-storage inductor in LTC1076 buck converter, transient run
-    - circuit: Educational/Cohn.asc
-      slot: L1
-      probe: OUT
-      note: inductor in 10MHz-22MHz bandpass filter
+    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
+    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
 
 aluminum_electrolytic:
   slot_symbol: cap
   applications:
-    - circuit: jigs/1076.asc
-      slot: C2
-      probe: OUT
-      note: output capacitor in LTC1076 buck converter, transient run
+    - {circuit: jigs/3080.asc, slot: C2, probe: N001, note: 200uF output capacitor in LTC3080 LDO jig}
+    - {circuit: jigs/1076.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
+    - {circuit: jigs/3080-1.asc, slot: C1, probe: N002, note: 10uF capacitor in LTC3080-1 LDO jig}
 
-supercapacitor: {}
-resistor: {}
-coupled_inductor: {}
-common_mode_choke: {}
-transformer: {}
-tvs_diode: {}
-optocoupler: {}
-led: {}
-antenna: {}
-power_module: {}
+supercapacitor:
+  slot_symbol: cap
+  applications:
+    - {circuit: jigs/3080.asc, slot: C2, probe: N001, note: largest electrolytic slot available (200uF)}
+    - {circuit: jigs/1076.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
+
+chip_bead_ferrite:
+  slot_symbol: ind
+  applications:
+    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH inductor position in LTC4442 driver jig}
+    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: series loss element in 10-22MHz bandpass}
+    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
+    - {circuit: Educational/passive.asc, slot: L1, probe: OUT, note: series loss element in 13-24kHz ladder}
+
+signal_inductor:
+  slot_symbol: ind
+  applications:
+    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH inductor in LTC4442 driver jig}
+    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: 2.95uH resonator in 10-22MHz bandpass}
+    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
+
+filter_inductor:
+  slot_symbol: ind
+  applications:
+    - {circuit: jigs/1681.asc, slot: L1, probe: OUT, note: 300uH inductor in LTC1681 jig}
+    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: filter inductor in 10-22MHz bandpass}
+    - {circuit: Educational/passive.asc, slot: L1, probe: OUT, note: 16mH in 13-24kHz ladder}
+
+power_inductor:
+  slot_symbol: ind
+  applications:
+    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH power inductor in LTC4442 jig, transient}
+    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH power inductor in LTC1767 buck, transient}
+    - {circuit: jigs/3470.asc, slot: L1, probe: OUT, note: 33uH power inductor in LTC3470 buck, transient}
+    - {circuit: jigs/1076.asc, slot: L1, probe: OUT, note: 75uH power inductor in LTC1076 buck, transient}
+    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: 2.95uH in 10-22MHz bandpass, AC}
+
+common_mode_choke:
+  slot_symbol: ind
+  applications:
+    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: two 1:1-coupled windings replaced by the CMC, transient}
+
+coupled_inductor:
+  slot_symbol: ind
+  applications:
+    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: coupled inductor pair in flyback-style transformer demo, transient}
+
+transformer:
+  slot_symbol: ind
+  applications:
+    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: 1:3 transformer demo (100uH:900uH), transient}
+
+resistor:
+  slot_symbol: res
+  applications:
+    - {circuit: jigs/1076.asc, slot: Rload, probe: OUT, note: 5ohm load resistor in LTC1076 buck jig}
+    - {circuit: Educational/Cohn.asc, slot: R2, probe: OUT, note: 50ohm termination in 10-22MHz bandpass}
+
+tvs_diode:
+  slot_symbol: varactor
+  applications:
+    - {circuit: Educational/varactor.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
+
+led:
+  slot_symbol: varactor
+  applications:
+    - {circuit: Educational/varactor.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
+
+optocoupler: {}   # no shipped circuit contains an optocoupler slot
+antenna: {}       # no shipped circuit contains an antenna slot
+power_module: {}  # MagI3C modules are encrypted models
 unknown: {}

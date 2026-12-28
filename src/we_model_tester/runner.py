@@ -1,14 +1,21 @@
 """Run a WE component model inside a shipped LTspice application circuit.
 
-The device under test replaces an existing component instance of the schematic
-(``.asc``): the instance keeps its symbol and position, only its electrical
-binding changes (``Prefix`` -> ``X`` subcircuit, ``Value`` -> WE model name,
-plus an ``.inc`` of the model library). This works for 2-terminal parts and
-leaves the schematic wiring untouched.
+Two substitution modes, both leaving the shipped circuit otherwise untouched:
+
+- **instance** (2-terminal parts): the slot instance keeps its symbol and
+  position; only its electrical binding changes (``Prefix`` -> ``X``,
+  ``Value`` -> WE model name, plus ``.inc`` of the model library).
+- **pair** (4-terminal magnetics): a pair of coupled inductors and their ``K``
+  statement is replaced by one 4-pin subcircuit. LTspice couples inductors
+  with the dot at the first node; WE 4-pin magnetics use pins 1-2 (winding 1)
+  and 3-4 (winding 2) with dots at 1 and 4, so the netlist line is
+  ``Xdut L1+ L1- L2- L2+ <subckt>``. The edit happens in the netlist generated
+  from the shipped schematic.
 
 Each part is simulated twice: the unmodified circuit (baseline) and the
 circuit with the WE model (substituted). The probe net's waveform is compared
-between the two runs.
+between the two runs. LTspice is driven as ``-netlist`` then ``-b`` because
+``-b`` directly on an .asc hangs under Wine.
 """
 
 from __future__ import annotations
@@ -35,16 +42,15 @@ def _require_ltspice() -> None:
         raise SimulationError(f"LTspice executable not found: {LTSPICE_EXE}")
 
 
+# ---------------------------------------------------------------------------
+# substitution
+
+
 _INSTNAME_RE = re.compile(r"^SYMATTR\s+InstName\s+(\S+)", re.IGNORECASE)
 
 
 def substitute_instance(asc_text: str, slot: str, subckt: str, lib_name: str) -> str:
-    """Return *asc_text* with instance *slot* bound to the WE model *subckt*.
-
-    The instance's symbol and geometry are preserved; only the electrical
-    binding changes. The model library is referenced with a relative ``.inc``
-    (the .lib file is copied next to the schematic before running).
-    """
+    """Return *asc_text* with instance *slot* bound to the WE model *subckt*."""
     term = "\r\n" if "\r\n" in asc_text else "\n"
     lines = asc_text.splitlines(keepends=True)
     out: list[str] = []
@@ -94,14 +100,43 @@ def substitute_instance(asc_text: str, slot: str, subckt: str, lib_name: str) ->
     return "".join(out)
 
 
-def _execute(asc_path: Path) -> Path:
-    """Run LTspice on an .asc and return the .raw output path.
+def substitute_pair_netlist(
+    net_text: str, slots: tuple[str, str], subckt: str, lib_name: str
+) -> str:
+    """Replace two coupled inductors + their K statement by one 4-pin subckt."""
+    found: dict[str, tuple[str, str]] = {}
+    out: list[str] = []
+    for line in net_text.splitlines():
+        tokens = line.split()
+        if not tokens:
+            continue
+        name = tokens[0]
+        upper = name.upper()
+        if upper in (slots[0].upper(), slots[1].upper()) and upper.startswith("L"):
+            if len(tokens) < 4:
+                raise SimulationError(f"cannot parse inductor line: {line!r}")
+            found[upper] = (tokens[1], tokens[2])
+            continue  # drop the inductor line
+        if upper.startswith("K") and any(
+            s.upper() in [t.upper() for t in tokens[1:]] for s in slots
+        ):
+            continue  # drop coupling statements referencing the pair
+        out.append(line)
+    missing = [s for s in slots if s.upper() not in found]
+    if missing:
+        raise SimulationError(f"pair slots not found in netlist: {missing}")
+    (l1p, l1n), (l2p, l2n) = found[slots[0].upper()], found[slots[1].upper()]
+    # WE 4-pin magnetics: pins 1-2 winding 1, 3-4 winding 2, dots at 1 and 4.
+    out.append(f"Xdut {l1p} {l1n} {l2n} {l2p} {subckt}")
+    out.append(f'.inc "{lib_name}"')
+    return "\n".join(out) + "\n"
 
-    Two invocations: ``-netlist`` converts the schematic to a netlist, then
-    ``-b`` runs it. (``-b`` directly on an .asc hangs under Wine because the
-    schematic editor never returns to the batch loop.)
-    """
-    _require_ltspice()
+
+# ---------------------------------------------------------------------------
+# execution
+
+
+def _netlist(asc_path: Path) -> Path:
     try:
         proc = subprocess.run(
             ["wine", str(LTSPICE_EXE), "-netlist", wine_path(asc_path)],
@@ -117,6 +152,10 @@ def _execute(asc_path: Path) -> Path:
             f"LTspice netlisting failed for {asc_path.name}: "
             f"exit={proc.returncode} stderr={proc.stderr[-500:]!r}"
         )
+    return net_path
+
+
+def _run_net(net_path: Path) -> Path:
     try:
         proc = subprocess.run(
             ["wine", str(LTSPICE_EXE), "-b", wine_path(net_path)],
@@ -125,14 +164,18 @@ def _execute(asc_path: Path) -> Path:
             timeout=600,
         )
     except subprocess.TimeoutExpired as exc:
-        raise SimulationError(f"LTspice simulation timed out for {asc_path.name}") from exc
-    raw_path = asc_path.with_suffix(".raw")
+        raise SimulationError(f"LTspice simulation timed out for {net_path.name}") from exc
+    raw_path = net_path.with_suffix(".raw")
     if not raw_path.exists():
         raise SimulationError(
-            f"LTspice produced no output for {asc_path.name}: "
+            f"LTspice produced no output for {net_path.name}: "
             f"exit={proc.returncode} stderr={proc.stderr[-500:]!r}"
         )
     return raw_path
+
+
+# ---------------------------------------------------------------------------
+# result extraction
 
 
 def _get_trace(raw: Any, name: str) -> list[complex]:
@@ -157,12 +200,17 @@ def _interp_log(xs: list[float], ys: list[float], target: float) -> float | None
     return None
 
 
+def _probe_trace(probe: str) -> str:
+    """Probe may be a bare net name (-> V(net)) or an explicit trace (I(R1))."""
+    return probe if re.match(r"^[vi]\(", probe, re.IGNORECASE) else f"V({probe})"
+
+
 def _ac_summary(raw_path: Path, probe: str) -> dict[str, Any]:
     from PyLTSpice import RawRead
 
     raw = RawRead(str(raw_path))
     freqs = [f.real for f in _get_trace(raw, "frequency")]
-    mags = [abs(v) for v in _get_trace(raw, f"V({probe})")]
+    mags = [abs(v) for v in _get_trace(raw, _probe_trace(probe))]
     fmin, fmax = min(freqs), max(freqs)
     lo, hi = math.log10(fmin), math.log10(fmax)
     targets = [10 ** (lo + (hi - lo) * k / (LOG_POINTS - 1)) for k in range(LOG_POINTS)]
@@ -183,7 +231,7 @@ def _tran_summary(raw_path: Path, probe: str) -> dict[str, Any]:
 
     raw = RawRead(str(raw_path))
     times = [t.real for t in _get_trace(raw, "time")]
-    values = [v.real for v in _get_trace(raw, f"V({probe})")]
+    values = [v.real for v in _get_trace(raw, _probe_trace(probe))]
     half = len(times) // 2
     tail = values[half:]
     mean = sum(tail) / len(tail)
@@ -220,6 +268,10 @@ def _delta(analysis: str, base: dict[str, Any], dut: dict[str, Any]) -> dict[str
     }
 
 
+# ---------------------------------------------------------------------------
+# top level
+
+
 def run_in_application(
     subckt: str,
     lib_file: str,
@@ -228,8 +280,10 @@ def run_in_application(
 ) -> dict[str, Any]:
     """Run baseline + WE-model-substituted simulation of one application circuit."""
     circuit_rel = str(application["circuit"])
-    slot = str(application["slot"])
     probe = str(application["probe"])
+    slots: tuple[str, ...] = tuple(str(s) for s in application["slots"])
+    if len(slots) not in (1, 2):
+        raise SimulationError(f"unsupported slot count: {len(slots)}")
     src = LTSPICE_EXAMPLES_DIR / circuit_rel
     if not src.exists():
         raise SimulationError(f"application circuit not found: {src}")
@@ -238,16 +292,28 @@ def run_in_application(
         raise SimulationError(f"model library not found: {lib_src}")
 
     asc_text = src.read_text(encoding="cp1252", errors="replace")
-    modified = substitute_instance(asc_text, slot, subckt, lib_src.name)
 
     def _run(directory: Path) -> dict[str, Any]:
         shutil.copy(lib_src, directory / lib_src.name)
         baseline = directory / "baseline.asc"
         baseline.write_text(asc_text, encoding="cp1252", newline="")
-        dut = directory / "dut.asc"
-        dut.write_text(modified, encoding="cp1252", newline="")
-        raw_base = _execute(baseline)
-        raw_dut = _execute(dut)
+        if len(slots) == 1:
+            modified = substitute_instance(asc_text, slots[0], subckt, lib_src.name)
+            dut = directory / "dut.asc"
+            dut.write_text(modified, encoding="cp1252", newline="")
+            raw_dut = _run_net(_netlist(dut))
+        else:
+            baseline_net = _netlist(baseline)
+            modified_net = substitute_pair_netlist(
+                baseline_net.read_text(encoding="cp1252", errors="replace"),
+                (slots[0], slots[1]),
+                subckt,
+                lib_src.name,
+            )
+            dut_net = directory / "dut.net"
+            dut_net.write_text(modified_net, encoding="cp1252", newline="")
+            raw_dut = _run_net(dut_net)
+        raw_base = _run_net(_netlist(baseline) if len(slots) == 1 else baseline_net)
         analysis, base_summary = _summarize(raw_base, probe)
         analysis_dut, dut_summary = _summarize(raw_dut, probe)
         if analysis_dut != analysis:
@@ -255,7 +321,7 @@ def run_in_application(
         return {
             "status": "ok",
             "circuit": circuit_rel,
-            "slot": slot,
+            "slots": list(slots),
             "probe": probe,
             "note": application.get("note"),
             "analysis": analysis,

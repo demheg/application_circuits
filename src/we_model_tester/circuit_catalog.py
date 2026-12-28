@@ -17,7 +17,19 @@ import yaml
 from .config import CIRCUIT_CATALOG_JSON, CIRCUIT_OVERRIDES, LTSPICE_EXAMPLES_DIR
 from .values import parse_ltspice_value
 
-SLOT_SYMBOLS = {"cap", "ind", "res", "ferrite"}
+# Schematic symbols whose instances a WE model can replace. "ind2" (dotted
+# inductor) is normalized to "ind" for slot-kind matching.
+SLOT_SYMBOLS = {
+    "cap",
+    "ind",
+    "ind2",
+    "res",
+    "ferrite",
+    "diode",
+    "varactor",
+    "specialfunctions\\\\varistor",  # .asc stores the path with doubled backslash
+}
+SLOT_SYMBOL_NORMALIZE = {"ind2": "ind", "specialfunctions\\\\varistor": "varistor"}
 
 SYMBOL_RE = re.compile(r"^SYMBOL\s+(\S+)", re.IGNORECASE)
 TEXT_RE = re.compile(r"^TEXT\s+\S+\s+\S+\s+\S+\s+\S+\s+(.*)$", re.IGNORECASE)
@@ -70,8 +82,9 @@ def _parse_asc(path: Path) -> dict[str, Any]:
     def flush_slot() -> None:
         nonlocal pending_slot
         if pending_slot and pending_slot.get("instname"):
+            symbol = SLOT_SYMBOL_NORMALIZE.get(pending_slot["symbol"], pending_slot["symbol"])
             slots[pending_slot["instname"]] = {
-                "symbol": pending_slot["symbol"],
+                "symbol": symbol,
                 "value": pending_slot.get("value"),
                 "value_si": parse_ltspice_value(pending_slot.get("value")),
             }

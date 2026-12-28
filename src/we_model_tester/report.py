@@ -42,16 +42,18 @@ def build_report(
             "status": "skipped",
             "reason": f"no application circuit mapped for type {plan.type!r}",
         }
-    elif inventory_entry.get("node_count") != 2:
-        simulation = {
-            "status": "skipped",
-            "reason": "substitution supports 2-terminal models only, "
-            f"model has {inventory_entry.get('node_count')} nodes",
-        }
     elif selection is None:
         simulation = {
             "status": "skipped",
             "reason": "no application circuit with a compatible slot found",
+        }
+    elif inventory_entry.get("node_count") != 2 * len(selection[0].slots):
+        application = selection[0]
+        simulation = {
+            "status": "skipped",
+            "reason": f"model has {inventory_entry.get('node_count')} nodes but the "
+            f"selected slot ({', '.join(application.slots)} in {application.circuit}) "
+            f"takes {2 * len(application.slots)}",
         }
     else:
         application, slot_info = selection
