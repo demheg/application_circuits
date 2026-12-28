@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import INVENTORY_JSON, WE_SUB_DIR
@@ -76,7 +76,7 @@ def parse_lib(path: Path) -> LibFile:
                 articles=sorted(set(ARTICLE_RE.findall(current_name))),
                 n_lines=len(current_lines),
                 element_kinds=_element_kinds(current_lines),
-                has_coupling=any(l.lstrip()[:1].upper() == "K" for l in current_lines),
+                has_coupling=any(line.lstrip()[:1].upper() == "K" for line in current_lines),
             )
         )
         current_name = None
@@ -122,7 +122,7 @@ def build_inventory(sub_dir: Path = WE_SUB_DIR) -> dict[str, dict[str, object]]:
     for lib_path in sorted(sub_dir.glob("*.lib")):
         lib = parse_lib(lib_path)
         for model in lib.subckts:
-            entry = {
+            entry: dict[str, object] = {
                 "lib_file": lib.file,
                 "kinds": lib.kinds,
                 "matchcode": lib.matchcode,

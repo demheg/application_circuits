@@ -58,9 +58,7 @@ def export_database(mdb: Path) -> dict[str, dict[str, str]]:
     return dict(sorted(records.items()))
 
 
-def export_all(
-    mdb_dir: Path = ALTIUM_MDB_DIR, out_dir: Path = METADATA_DIR
-) -> list[Path]:
+def export_all(mdb_dir: Path = ALTIUM_MDB_DIR, out_dir: Path = METADATA_DIR) -> list[Path]:
     """Export every .mdb in *mdb_dir* to ``<out_dir>/<database slug>.json``."""
     _require_mdbtools()
     out_dir.mkdir(parents=True, exist_ok=True)

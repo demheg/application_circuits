@@ -23,7 +23,8 @@ def _inventory() -> dict[str, Any]:
 
 
 def _catalog() -> dict[str, Any] | None:
-    return _load_json(CIRCUIT_CATALOG_JSON)
+    data = _load_json(CIRCUIT_CATALOG_JSON)
+    return dict(data) if data is not None else None
 
 
 def cmd_export_metadata(_args: argparse.Namespace) -> int:
@@ -146,10 +147,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if getattr(args, "all", False) is False and getattr(args, "part", None) is None:
-        if args.command == "run":
-            print("run requires --part or --all", file=sys.stderr)
-            return 2
+    if (
+        args.command == "run"
+        and getattr(args, "all", False) is False
+        and getattr(args, "part", None) is None
+    ):
+        print("run requires --part or --all", file=sys.stderr)
+        return 2
     return int(args.func(args))
 
 

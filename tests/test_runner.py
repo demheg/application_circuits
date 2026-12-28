@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import math
 import shutil
-from pathlib import Path
 
 import pytest
 
@@ -28,7 +27,7 @@ def test_build_netlist_mentions_dut_and_ac(tmp_path):
 def test_impedance_metrics_rc_circuit():
     # synthetic |Z| curve: 1 kOhm flat with a dip at 1 MHz
     freqs = [10**i for i in range(3, 10)]
-    mags = [1e3, 1e3, 1e2, 1e3, 1e3, 1e3, 1e3]
+    mags = [1e3, 1e3, 1e3, 1e2, 1e3, 1e3, 1e3]
     metrics = impedance_metrics(freqs, mags)
     assert metrics["z_min_ohm"] == 1e2
     assert metrics["f_at_z_min_hz"] == 1e6

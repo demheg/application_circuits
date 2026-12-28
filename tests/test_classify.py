@@ -92,14 +92,10 @@ GOLDEN = [
 ]
 
 
-@pytest.mark.parametrize(
-    "article,inventory_entry,metadata,expected_type,expected_rule", GOLDEN
-)
+@pytest.mark.parametrize("article,inventory_entry,metadata,expected_type,expected_rule", GOLDEN)
 def test_classify_golden(article, inventory_entry, metadata, expected_type, expected_rule):
     _, rules = load_rules()
-    result = classify(
-        article, inventory_entry=inventory_entry, metadata=metadata, rules=rules
-    )
+    result = classify(article, inventory_entry=inventory_entry, metadata=metadata, rules=rules)
     assert result.type == expected_type
     assert result.rule_id == expected_rule
 

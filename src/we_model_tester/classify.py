@@ -71,9 +71,11 @@ def metadata_for(article: str) -> dict[str, Any] | None:
     return _load_metadata().get(article)
 
 
-def _evidence_texts(inventory_entry: dict[str, Any] | None, metadata: dict[str, Any] | None) -> dict[str, str]:
+def _evidence_texts(
+    inventory_entry: dict[str, Any] | None, metadata: dict[str, Any] | None
+) -> dict[str, str]:
     inv = inventory_entry or {}
-    meta_values = [str(v) for v in (metadata or {}).values() if isinstance(v, (str, int, float))]
+    meta_values = [str(v) for v in (metadata or {}).values() if isinstance(v, str | int | float)]
     return {
         "kinds": str(inv.get("kinds") or ""),
         "matchcode": str(inv.get("matchcode") or ""),

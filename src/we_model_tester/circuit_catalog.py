@@ -29,14 +29,26 @@ SOURCE_VALUE_RE = re.compile(
 CATEGORY_RULES: list[tuple[str, str]] = [
     ("emc_immunity", r"iso\s?7637|iso\s?16750|load.?dump"),
     ("filter", r"butter|notch|cohn|linkwitz|\bfc\b|crossover"),
-    ("oscillator", r"colpits|hartl|pierce|clapp|wien|phase.?shift|relax|astable|mc1648|ne555|oscillator|varactor"),
-    ("measurement_technique", r"loopgain|gft|\bfra\b|measurebw|middlebrook|s-param|transmissionline"),
-    ("characterization", r"curvetrace|stepmodel|steptemp|stepac|stepnoise|montecarlo|dcoppnt|bandgaps"),
+    (
+        "oscillator",
+        r"colpits|hartl|pierce|clapp|wien|phase.?shift|relax|astable|mc1648|ne555|oscillator|varactor",
+    ),
+    (
+        "measurement_technique",
+        r"loopgain|gft|\bfra\b|measurebw|middlebrook|s-param|transmissionline",
+    ),
+    (
+        "characterization",
+        r"curvetrace|stepmodel|steptemp|stepac|stepnoise|montecarlo|dcoppnt|bandgaps",
+    ),
     ("noise", r"noisefigure|\bnoise\b"),
     ("power_conversion", r"royer|dimmer|vswitch|forward|flyback|buck|boost"),
     ("transformer_demo", r"transformer"),
     ("waveform_io", r"wavein|waveout"),
-    ("signal_chain", r"opamp|phono|audio|logamp|howland|electrometer|preamp|lm\d|sampleandhold|twotau|halfslope|p2|100w|1563|\b160\b"),
+    (
+        "signal_chain",
+        r"opamp|phono|audio|logamp|howland|electrometer|preamp|lm\d|sampleandhold|twotau|halfslope|p2|100w|1563|\b160\b",
+    ),
     ("passive_demo", r"passive|varistor"),
 ]
 
@@ -70,11 +82,7 @@ def _parse_asc(path: Path) -> dict[str, Any]:
                 comments.append(content[1:].strip())
 
     analyses = sorted(
-        {
-            m.group(1).lower()
-            for d in directives
-            if (m := ANALYSIS_RE.match(d.strip()))
-        }
+        {m.group(1).lower() for d in directives if (m := ANALYSIS_RE.match(d.strip()))}
     )
     return {
         "symbols": sorted(set(symbols)),
@@ -101,7 +109,9 @@ def build_catalog(
 ) -> dict[str, dict[str, Any]]:
     overrides: dict[str, str] = {}
     if overrides_path.exists():
-        overrides = {str(k): str(v) for k, v in (yaml.safe_load(overrides_path.read_text()) or {}).items()}
+        overrides = {
+            str(k): str(v) for k, v in (yaml.safe_load(overrides_path.read_text()) or {}).items()
+        }
 
     catalog: dict[str, dict[str, Any]] = {}
     for asc in sorted(examples_dir.rglob("*.asc")):

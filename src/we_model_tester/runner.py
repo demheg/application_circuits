@@ -76,14 +76,15 @@ def _read_ac(raw_path: Path) -> tuple[list[float], list[float]]:
     raw = RawRead(str(raw_path))
     freq = raw.get_trace("frequency").get_wave()
     voltage = raw.get_trace("V(in)").get_wave()
-    return list(freq), [abs(complex(v)) for v in voltage]
+    # PyLTSpice 6 returns complex arrays; the frequency axis is real-valued.
+    return [float(complex(f).real) for f in freq], [abs(complex(v)) for v in voltage]
 
 
 def _interp_mag(freqs: list[float], mags: list[float], target: float) -> float | None:
     """Log-log interpolation of |Z| at *target* Hz."""
     if target < freqs[0] or target > freqs[-1]:
         return None
-    for lo, hi in zip(range(len(freqs) - 1), range(1, len(freqs))):
+    for lo, hi in zip(range(len(freqs) - 1), range(1, len(freqs)), strict=True):
         if freqs[lo] <= target <= freqs[hi]:
             f0, f1 = freqs[lo], freqs[hi]
             z0, z1 = mags[lo], mags[hi]
@@ -106,7 +107,7 @@ def impedance_metrics(freqs: list[float], mags: list[float]) -> dict[str, Any]:
         "z_max_ohm": mags[idx_max],
         "f_at_z_max_hz": freqs[idx_max],
         "z_at_reference_freqs_ohm": {
-            f"{f:g}": _interp_mag(freqs, mags, f) for f in REFERENCE_FREQS_HZ
+            str(int(f)): _interp_mag(freqs, mags, f) for f in REFERENCE_FREQS_HZ
         },
     }
 
