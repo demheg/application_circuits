@@ -1,0 +1,129 @@
+# Deterministic component classification rules.
+#
+# Rules are evaluated in order; the first rule whose conditions ALL match wins.
+# Conditions are case-insensitive regexes matched against:
+#   kinds      - "* Kinds:" header of the WE .lib file
+#   matchcode  - "* Matchcode:" header (product series)
+#   subckt     - the .subckt model name
+#   metadata   - any string field of the Altium metadata record for the article
+#                (e.g. "Product Group", "Product Family", "Article Description")
+# A condition key ending in _not must NOT match.
+# Every classification records the rule id for explainability.
+
+types:
+  x_capacitor: EMI suppression capacitor, safety class X (across-the-line)
+  y_capacitor: EMI suppression capacitor, safety class Y (line-to-ground)
+  mlcc: multilayer ceramic chip capacitor (general purpose)
+  film_capacitor: film capacitor (non-safety)
+  aluminum_electrolytic: aluminum electrolytic / polymer / hybrid capacitor
+  supercapacitor: electric double-layer capacitor
+  chip_bead_ferrite: ferrite bead / suppression bead for EMI
+  power_inductor: inductor for power conversion (energy storage)
+  filter_inductor: differential-mode line filter inductor / choke
+  signal_inductor: RF / signal inductor
+  coupled_inductor: multi-winding coupled inductor (SEPIC, dual, multi-phase)
+  common_mode_choke: common mode choke / line filter
+  transformer: signal or power transformer
+  tvs_diode: TVS / ESD protection diode
+  optocoupler: optocoupler
+  led: light emitting diode
+  resistor: resistor
+  antenna: antenna
+  power_module: integrated power module (e.g. MagI3C)
+  unknown: not covered by any rule
+
+rules:
+  # --- safety capacitors need evidence of the safety class (from the Altium
+  #     "Safety Class" field or the description). Dual-rated "X1 / Y2" parts
+  #     match the X rule first and are reported as x_capacitor. ---
+  - id: cap_x_safety
+    type: x_capacitor
+    match:
+      kinds: "film capacitor|flim capacitor|ceramic.*capacitor|MLCC"
+      metadata: "\\bX[12]\\b"
+  - id: cap_y_safety
+    type: y_capacitor
+    match:
+      kinds: "film capacitor|flim capacitor|ceramic.*capacitor|MLCC"
+      metadata: "\\bY[125]\\b"
+  # --- WE safety series naming: WCAP-FTX* = class X, WCAP-FTY2 = class Y2 ---
+  - id: cap_x_series
+    type: x_capacitor
+    match:
+      matchcode: "FTX"
+  - id: cap_y_series
+    type: y_capacitor
+    match:
+      matchcode: "FTY"
+  # --- capacitors ---
+  - id: cap_mlcc
+    type: mlcc
+    match:
+      kinds: "multilayer ceramic|MLCC"
+  - id: cap_film
+    type: film_capacitor
+    match:
+      kinds: "film capacitor|flim capacitor"
+  - id: cap_alu
+    type: aluminum_electrolytic
+    match:
+      kinds: "aluminum|aluminium"
+  - id: cap_super
+    type: supercapacitor
+    match:
+      kinds: "supercapacitor|EDLC"
+  # --- ferrites ---
+  - id: ferrite_bead
+    type: chip_bead_ferrite
+    match:
+      kinds: "ferrite bead|suppression bead|bead array|suppression ferrite|suppression power ferrite|6-hole ferrite|5-hole ferrite"
+  # --- magnetics ---
+  - id: mag_common_mode
+    type: common_mode_choke
+    match:
+      kinds: "common mode|CMC"
+  - id: mag_transformer
+    type: transformer
+    match:
+      kinds: "transformer|balun"
+  - id: mag_coupled
+    type: coupled_inductor
+    match:
+      kinds: "coupled inductor|coupled flatwire|double power choke|dual powerchoke|multi-phase|multi-turn ratio"
+  - id: mag_power
+    type: power_inductor
+    match:
+      kinds: "power inductor|high current|powerchoke|power choke|PFC choke|storage choke|TLVR|flat ?wire|flatwire|cube inductor|sleeve choke"
+  - id: mag_filter
+    type: filter_inductor
+    match:
+      kinds: "line filter|line choke|rod core choke|EMI.*choke|choke automotive"
+  - id: mag_signal
+    type: signal_inductor
+    match:
+      kinds: "inductor|air coil"
+  # --- semiconductors & others ---
+  - id: semi_tvs
+    type: tvs_diode
+    match:
+      kinds: "TVS|ESD"
+  - id: semi_opto
+    type: optocoupler
+    match:
+      kinds: "optocoupler"
+  - id: semi_led
+    type: led
+    match:
+      kinds: "LED|laser|VCSEL|infrared|ultraviolet"
+  - id: passive_resistor
+    type: resistor
+    match:
+      kinds: "resistor"
+  - id: rf_antenna
+    type: antenna
+    match:
+      kinds: "antenna"
+  - id: module_power
+    type: power_module
+    match:
+      kinds: "step (down|up)|module|converter"

@@ -1,0 +1,4 @@
+# Manual category overrides for shipped LTspice application circuits.
+# Key: .asc file stem (as in data/application_circuits.json), value: category.
+# Entries here win over the keyword rules in circuit_catalog.py.
+# Add entries when the automatic categorization is wrong.
