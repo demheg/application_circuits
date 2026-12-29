@@ -26,6 +26,7 @@ SLOT_SYMBOLS = {
     "res",
     "ferrite",
     "diode",
+    "led",
     "varactor",
     "specialfunctions\\\\varistor",  # .asc stores the path with doubled backslash
 }

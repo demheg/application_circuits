@@ -116,9 +116,11 @@ tvs_diode:
     - {circuit: Educational/varactor.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
 
 led:
-  slot_symbol: varactor
+  slot_symbol: led
   applications:
-    - {circuit: Educational/varactor.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
+    - {circuit: jigs/1937.asc, slot: D1, probe: I(L1), note: LED string in LT1937 step-up LED driver, transient}
+    - {circuit: jigs/1932.asc, slot: D1, probe: I(L1), note: LED string in LT1932 step-up LED driver, transient}
+    - {circuit: jigs/3201.asc, slot: D1, probe: I(D5), note: one of six charge-pump-driven LEDs in LTC3201 jig, transient}
 
 optocoupler: {}   # no shipped circuit contains an optocoupler slot
 antenna: {}       # no shipped circuit contains an antenna slot
