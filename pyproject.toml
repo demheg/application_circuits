@@ -9,7 +9,6 @@ description = "Deterministic classification and LTspice application-circuit test
 requires-python = ">=3.11"
 dependencies = [
     "PyLTSpice>=5.0",
-    "pandas>=2.0",
     "PyYAML>=6.0",
 ]
 

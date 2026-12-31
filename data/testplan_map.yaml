@@ -21,106 +21,106 @@
 mlcc:
   slot_symbol: cap
   applications:
-    - {circuit: jigs/6409.asc, slot: C1, probe: N005, note: 100nF capacitor in LTC6409 ADC driver jig}
-    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
-    - {circuit: jigs/AD4695.asc, slot: CREF, probe: ref, note: 1uF reference capacitor in AD4695 ADC jig}
-    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
-    - {circuit: Educational/Cohn.asc, slot: C1, probe: OUT, note: ~22-47pF in 10-22MHz bandpass}
+    - {circuit: tc12_adc_driver_100nf.asc, slot: C1, probe: N005, note: 100nF capacitor in LTC6409 ADC driver jig}
+    - {circuit: tc13_active_lowpass_10nf.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: tc14_adc_reference_1uf.asc, slot: CREF, probe: ref, note: 1uF reference capacitor in AD4695 ADC jig}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
+    - {circuit: tc02_cohn_bandpass.asc, slot: C1, probe: OUT, note: ~22-47pF in 10-22MHz bandpass}
 
 film_capacitor:
   slot_symbol: cap
   applications:
-    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
-    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
+    - {circuit: tc13_active_lowpass_10nf.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: C1, probe: OUT, note: 5.7nF in 5th-order LC ladder, AC 13-24kHz}
 
 x_capacitor:
   slot_symbol: cap
   applications:
-    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
-    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
+    - {circuit: tc13_active_lowpass_10nf.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
 
 y_capacitor:
   slot_symbol: cap
   applications:
-    - {circuit: Educational/passive.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
-    - {circuit: jigs/6600-15.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: C1, probe: OUT, note: filter capacitor in LC ladder (no mains EMI bench ships with LTspice)}
+    - {circuit: tc13_active_lowpass_10nf.asc, slot: C1, probe: N006, note: 10nF capacitor in LTC6600-15 filter jig}
 
 aluminum_electrolytic:
   slot_symbol: cap
   applications:
-    - {circuit: jigs/3080.asc, slot: C2, probe: N001, note: 200uF output capacitor in LTC3080 LDO jig}
-    - {circuit: jigs/1076.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
-    - {circuit: jigs/3080-1.asc, slot: C1, probe: N002, note: 10uF capacitor in LTC3080-1 LDO jig}
+    - {circuit: tc10_ldo_regulator_200uf.asc, slot: C2, probe: N001, note: 200uF output capacitor in LTC3080 LDO jig}
+    - {circuit: tc05_buck_converter_75uh.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
+    - {circuit: tc11_ldo_regulator_10uf.asc, slot: C1, probe: N002, note: 10uF capacitor in LTC3080-1 LDO jig}
 
 supercapacitor:
   slot_symbol: cap
   applications:
-    - {circuit: jigs/3080.asc, slot: C2, probe: N001, note: largest electrolytic slot available (200uF)}
-    - {circuit: jigs/1076.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
+    - {circuit: tc10_ldo_regulator_200uf.asc, slot: C2, probe: N001, note: largest electrolytic slot available (200uF)}
+    - {circuit: tc05_buck_converter_75uh.asc, slot: C2, probe: OUT, note: 400uF output capacitor in LTC1076 buck jig}
 
 chip_bead_ferrite:
   slot_symbol: ind
   applications:
-    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH inductor position in LTC4442 driver jig}
-    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: series loss element in 10-22MHz bandpass}
-    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
-    - {circuit: Educational/passive.asc, slot: L1, probe: OUT, note: series loss element in 13-24kHz ladder}
+    - {circuit: tc09_gate_driver_buck_1uh.asc, slot: L1, probe: N006, note: 1uH inductor position in LTC4442 driver jig}
+    - {circuit: tc02_cohn_bandpass.asc, slot: L1, probe: OUT, note: series loss element in 10-22MHz bandpass}
+    - {circuit: tc07_buck_converter_5uh.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: L1, probe: OUT, note: series loss element in 13-24kHz ladder}
 
 signal_inductor:
   slot_symbol: ind
   applications:
-    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH inductor in LTC4442 driver jig}
-    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: 2.95uH resonator in 10-22MHz bandpass}
-    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
+    - {circuit: tc09_gate_driver_buck_1uh.asc, slot: L1, probe: N006, note: 1uH inductor in LTC4442 driver jig}
+    - {circuit: tc02_cohn_bandpass.asc, slot: L1, probe: OUT, note: 2.95uH resonator in 10-22MHz bandpass}
+    - {circuit: tc07_buck_converter_5uh.asc, slot: L1, probe: OUT, note: 5uH inductor in LTC1767 buck jig}
 
 filter_inductor:
   slot_symbol: ind
   applications:
-    - {circuit: jigs/1681.asc, slot: L1, probe: OUT, note: 300uH inductor in LTC1681 jig}
-    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: filter inductor in 10-22MHz bandpass}
-    - {circuit: Educational/passive.asc, slot: L1, probe: OUT, note: 16mH in 13-24kHz ladder}
+    - {circuit: tc06_buck_converter_300uh.asc, slot: L1, probe: OUT, note: 300uH inductor in LTC1681 jig}
+    - {circuit: tc02_cohn_bandpass.asc, slot: L1, probe: OUT, note: filter inductor in 10-22MHz bandpass}
+    - {circuit: tc01_lc_ladder_lowpass.asc, slot: L1, probe: OUT, note: 16mH in 13-24kHz ladder}
 
 power_inductor:
   slot_symbol: ind
   applications:
-    - {circuit: jigs/4442-1.asc, slot: L1, probe: N006, note: 1uH power inductor in LTC4442 jig, transient}
-    - {circuit: jigs/1767-3.3.asc, slot: L1, probe: OUT, note: 5uH power inductor in LTC1767 buck, transient}
-    - {circuit: jigs/3470.asc, slot: L1, probe: OUT, note: 33uH power inductor in LTC3470 buck, transient}
-    - {circuit: jigs/1076.asc, slot: L1, probe: OUT, note: 75uH power inductor in LTC1076 buck, transient}
-    - {circuit: Educational/Cohn.asc, slot: L1, probe: OUT, note: 2.95uH in 10-22MHz bandpass, AC}
+    - {circuit: tc09_gate_driver_buck_1uh.asc, slot: L1, probe: N006, note: 1uH power inductor in LTC4442 jig, transient}
+    - {circuit: tc07_buck_converter_5uh.asc, slot: L1, probe: OUT, note: 5uH power inductor in LTC1767 buck, transient}
+    - {circuit: tc08_buck_converter_33uh.asc, slot: L1, probe: OUT, note: 33uH power inductor in LTC3470 buck, transient}
+    - {circuit: tc05_buck_converter_75uh.asc, slot: L1, probe: OUT, note: 75uH power inductor in LTC1076 buck, transient}
+    - {circuit: tc02_cohn_bandpass.asc, slot: L1, probe: OUT, note: 2.95uH in 10-22MHz bandpass, AC}
 
 common_mode_choke:
   slot_symbol: ind
   applications:
-    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: two 1:1-coupled windings replaced by the CMC, transient}
+    - {circuit: tc04_coupled_inductor_pair.asc, slots: [L1, L2], probe: I(R1), note: two 1:1-coupled windings replaced by the CMC, transient}
 
 coupled_inductor:
   slot_symbol: ind
   applications:
-    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: coupled inductor pair in flyback-style transformer demo, transient}
+    - {circuit: tc04_coupled_inductor_pair.asc, slots: [L1, L2], probe: I(R1), note: coupled inductor pair in flyback-style transformer demo, transient}
 
 transformer:
   slot_symbol: ind
   applications:
-    - {circuit: Educational/Transformer.asc, slots: [L1, L2], probe: I(R1), note: 1:3 transformer demo (100uH:900uH), transient}
+    - {circuit: tc04_coupled_inductor_pair.asc, slots: [L1, L2], probe: I(R1), note: 1:3 transformer demo (100uH:900uH), transient}
 
 resistor:
   slot_symbol: res
   applications:
-    - {circuit: jigs/1076.asc, slot: Rload, probe: OUT, note: 5ohm load resistor in LTC1076 buck jig}
-    - {circuit: Educational/Cohn.asc, slot: R2, probe: OUT, note: 50ohm termination in 10-22MHz bandpass}
+    - {circuit: tc05_buck_converter_75uh.asc, slot: Rload, probe: OUT, note: 5ohm load resistor in LTC1076 buck jig}
+    - {circuit: tc02_cohn_bandpass.asc, slot: R2, probe: OUT, note: 50ohm termination in 10-22MHz bandpass}
 
 tvs_diode:
   slot_symbol: varactor
   applications:
-    - {circuit: Educational/varactor.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
+    - {circuit: tc03_varactor_tuned_bandpass.asc, slot: D1, probe: OUT, note: diode position in varactor-tuned filter, AC 1-50MHz}
 
 led:
   slot_symbol: led
   applications:
-    - {circuit: jigs/1937.asc, slot: D1, probe: I(L1), note: LED string in LT1937 step-up LED driver, transient}
-    - {circuit: jigs/1932.asc, slot: D1, probe: I(L1), note: LED string in LT1932 step-up LED driver, transient}
-    - {circuit: jigs/3201.asc, slot: D1, probe: I(D5), note: one of six charge-pump-driven LEDs in LTC3201 jig, transient}
+    - {circuit: tc16_boost_led_driver.asc, slot: D1, probe: I(L1), note: LED string in LT1937 step-up LED driver, transient}
+    - {circuit: tc15_boost_led_driver.asc, slot: D1, probe: I(L1), note: LED string in LT1932 step-up LED driver, transient}
+    - {circuit: tc17_charge_pump_led_driver.asc, slot: D1, probe: I(D5), note: one of six charge-pump-driven LEDs in LTC3201 jig, transient}
 
 optocoupler: {}   # no shipped circuit contains an optocoupler slot
 antenna: {}       # no shipped circuit contains an antenna slot

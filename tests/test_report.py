@@ -18,12 +18,12 @@ BEAD_ENTRY = {
 }
 
 CATALOG = {
-    "Educational/Cohn.asc": {
+    "tc02_cohn_bandpass.asc": {
         "passive_slots": {
             "L1": {"symbol": "ind", "value": "{L}", "value_si": None},
         }
     },
-    "Educational/passive.asc": {
+    "tc01_lc_ladder_lowpass.asc": {
         "passive_slots": {
             "L1": {"symbol": "ind", "value": "16m", "value_si": 16e-3},
             "C1": {"symbol": "cap", "value": "5725p", "value_si": 5725e-12},
@@ -39,7 +39,7 @@ def test_select_application_prefers_closest_value():
     selected = select_application(plan, CATALOG, part_value_si=300.0)
     assert selected is not None
     app, _slot = selected
-    assert app.circuit == "Educational/Cohn.asc"  # unknown value -> earlier in file order
+    assert app.circuit == "tc02_cohn_bandpass.asc"  # unknown value -> earlier in file order
 
 
 def test_select_application_symbol_mismatch_skipped():

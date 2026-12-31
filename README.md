@@ -1,78 +1,82 @@
-# application_circuits
+# we-model-tester
 
-Deterministic tooling for testing Würth Elektronik SPICE models in LTspice
-application circuits.
+Deterministic testing of Würth Elektronik SPICE models in LTspice application
+circuits. Designed as a self-contained package to embed in a bigger project.
 
 For each component model in the [WE LTspice library](https://github.com/WurthElektronik/LTspice-Library)
 the tool:
 
-1. **Classifies** the component type (X-capacitor, Y-capacitor, chip bead ferrite,
-   power inductor, filter inductor, common-mode choke, …) with a deterministic,
-   versioned rule table (`data/classification_rules.yaml`). Classification uses the
-   Altium library metadata (primary) and the `.lib` model structure (fallback).
+1. **Classifies** the component type (X-capacitor, Y-capacitor, chip bead
+   ferrite, power inductor, filter inductor, common-mode choke, …) with a
+   deterministic, versioned rule table (`data/classification_rules.yaml`).
    Every decision records the rule that fired — nothing is guessed.
-2. **Selects an application circuit** from the circuits shipped with LTspice
-   (cataloged in `data/application_circuits.json`, generated) via
-   `data/testplan_map.yaml`: per component type a list of candidate circuits,
-   each with a *slot* (the component instance to replace) and a *probe* net.
-   Among the candidates, the slot whose nominal value is closest to the part's
+2. **Selects an application circuit** from the 17 test circuits shipped in
+   `circuits/` (see `circuits/README.md` for the naming scheme and the
+   original LTspice example each circuit came from). Selection
+   (`data/testplan_map.yaml`) is deterministic: among the candidates with a
+   compatible slot, the one whose nominal value is closest to the part's
    primary value wins (log scale, same physical quantity only).
-3. **Runs the circuit twice** in LTspice (headless, via Wine) — unmodified
-   (baseline) and with the WE model substituted into the slot — and emits a
-   per-component JSON report in `reports/` comparing the probe waveform.
+3. **Runs the circuit twice** in LTspice — unmodified (baseline) and with the
+   WE model substituted into the slot — and emits a per-component JSON report
+   in `reports/` comparing the probe waveform between the two runs.
 
 Substitution keeps the schematic untouched: the slot instance keeps its symbol
 and position; only its electrical binding changes (`Prefix` → `X`, `Value` →
 WE model name) and the model library is included with `.inc`. For 4-pin
 magnetics (common-mode chokes, coupled inductors, 2-winding transformers) a
 pair of coupled inductors plus their `K` statement is replaced by the WE
-subcircuit in the generated netlist. LTspice is driven as `-netlist`
-(schematic → netlist) followed by `-b` (batch run), because `-b` directly on
-an `.asc` hangs under Wine.
+subcircuit in the generated netlist.
 
-No jigs or synthetic test harnesses are used — only the application circuits
-that ship with LTspice (`examples/Educational`, `examples/jigs`).
+## Requirements
 
-Coverage: ~89% of the ~10k WE library articles are simulatable this way
-(all 2-terminal capacitors, ferrites, inductors, resistors, TVS diodes and
-LEDs, plus 4-pin common-mode chokes/coupled inductors/transformers). The rest
-is skipped with a recorded reason: antennas and optocouplers (no matching
-slots in shipped circuits), encrypted power modules, and magnetics with more
-than 4 pins (aux-winding transformers, 3-winding chokes).
+- Python ≥ 3.11; `pip install .` (deps: PyLTSpice, PyYAML; pandas is unused)
+- LTspice XVII installed (circuits that contain ADI ICs resolve their models
+  from the local installation)
+- A checkout of the WE LTspice library (anywhere; point `WMT_WE_LTSPICE_LIB`
+  at it). Default: `../we_ltspice_libs` next to this repo.
 
-## External dependencies (expected in the parent folder `~/Projects`)
-
-| Path | What | Source |
-| --- | --- | --- |
-| `../we_ltspice_libs` | WE LTspice models (`sub/*.lib`, `sym/`) | `WurthElektronik/LTspice-Library` |
-| `../Altium-Library/Database Libraries/Components/*.mdb` | Component metadata (Access DBs) | `WurthElektronik/Altium-Library` (sparse checkout of that folder only) |
-
-Also required: LTspice XVII under Wine (`~/.wine/drive_c/Program Files/LTC/LTspiceXVII/XVIIx64.exe`)
-and `mdbtools` (for reading the `.mdb` files).
-
-## Setup
-
-```sh
-make setup          # venv + editable install + pre-commit hooks
-```
+All paths are environment variables (`WMT_LTSPICE_EXE`,
+`WMT_WE_LTSPICE_LIB`, `WMT_DATA_DIR`, `WMT_CIRCUITS_DIR`,
+`WMT_REPORTS_DIR`) — see `src/we_model_tester/config.py`.
 
 ## Usage
 
 ```sh
-we-model-tester export-metadata           # .mdb -> data/metadata/*.json
-we-model-tester catalog-circuits          # scan LTspice examples -> data/application_circuits.json
 we-model-tester inventory                 # parse WE .lib files
+we-model-tester catalog [--show]          # list the 17 test circuits
 we-model-tester classify --part 742792121 # classify one part
 we-model-tester run --part 742792121      # classify + simulate + JSON report
 we-model-tester run --all --limit 10      # batch
 ```
 
-## Development workflow (local CI)
+Embedding in a bigger project: import `we_model_tester` and call
+`classify()`, `plan_for()`, `select_application()`, `run_in_application()`,
+`build_report()`. Optional component metadata (e.g. from the WE Altium
+database) can be passed to `classify(metadata=...)` and
+`build_report(metadata=...)`; it is used as extra classification evidence and
+copied into the report, but it is not required.
 
-- Feature branches + pull requests; `main` stays green.
-- Before merging, run `make check` (ruff format-check, ruff lint, mypy, pytest).
-  `pre-commit` runs the same checks on every commit.
-- End-to-end tests that drive LTspice via Wine are marked `e2e` and run with
-  `make test-e2e`; they are excluded from the default `make test`.
-- Determinism: pinned inputs (versioned rule tables), sorted JSON output, no
-  wall-clock or random data in report payloads.
+## Windows note: why Wine appears in the code
+
+This package was developed on Linux, where LTspice (a Windows program) runs
+under Wine. The invocation is centralized in `runner.py`:
+
+- `_ltspice_cmd()` prefixes commands with `wine` on non-Windows platforms;
+  on Windows (`sys.platform == "win32"`) it runs `XVIIx64.exe` directly.
+- `_host_path()` converts paths to Wine `Z:\...` form on Linux; on Windows
+  plain paths are used.
+- `config.LTSPICE_EXE` defaults to `C:/Program Files/LTC/LTspiceXVII/XVIIx64.exe`
+  on Windows (override with `WMT_LTSPICE_EXE`).
+
+So on Windows nothing needs to change — but if you want to remove Wine
+support entirely, delete the `wine` prefix in `_ltspice_cmd()` and the
+`wine_path()` conversion in `_host_path()`/`config.py`. Keep the two-step
+`-netlist` → `-b` execution either way: it is deterministic, and `-b`
+directly on an `.asc` hangs under Wine.
+
+## Development
+
+- `make setup` — venv + editable install + pre-commit hooks
+- `make check` — ruff format-check + lint, mypy strict, pytest
+- Feature branches + pull requests; `make check` must be green before merge
+- End-to-end tests driving real LTspice are marked `e2e`: `make test-e2e`

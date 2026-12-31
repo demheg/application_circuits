@@ -28,13 +28,41 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .config import LTSPICE_EXAMPLES_DIR, LTSPICE_EXE, WE_SUB_DIR, wine_path
+from .config import CIRCUITS_DIR, LTSPICE_EXE, WE_SUB_DIR, wine_path
 
 LOG_POINTS = 7
 
 
 class SimulationError(RuntimeError):
     pass
+
+
+# ---------------------------------------------------------------------------
+# LTspice invocation -- read this when moving to Windows.
+#
+# This code was developed on Linux, where LTspice (a Windows program) runs
+# under Wine, so every invocation is prefixed with "wine" and paths are passed
+# as Wine Z:-drive paths (see config.wine_path). On a Windows machine with
+# LTspice installed natively:
+#   1. set WMT_LTSPICE_EXE to the installed XVIIx64.exe (the default already
+#      points at C:/Program Files/LTC/LTspiceXVII/XVIIx64.exe on win32), and
+#   2. _ltspice_cmd() below then drops the "wine" prefix automatically and
+#      _host_path() passes plain Windows paths.
+# The two-step "-netlist" then "-b" execution is intentional and should be
+# kept: it is deterministic, and "-b" directly on an .asc hangs under Wine.
+
+
+def _ltspice_cmd(*args: str) -> list[str]:
+    import sys
+
+    prefix = [] if sys.platform == "win32" else ["wine"]
+    return [*prefix, str(LTSPICE_EXE), *args]
+
+
+def _host_path(path: Path) -> str:
+    import sys
+
+    return str(path.resolve()) if sys.platform == "win32" else wine_path(path)
 
 
 def _require_ltspice() -> None:
@@ -139,7 +167,7 @@ def substitute_pair_netlist(
 def _netlist(asc_path: Path) -> Path:
     try:
         proc = subprocess.run(
-            ["wine", str(LTSPICE_EXE), "-netlist", wine_path(asc_path)],
+            _ltspice_cmd("-netlist", _host_path(asc_path)),
             capture_output=True,
             text=True,
             timeout=180,
@@ -158,7 +186,7 @@ def _netlist(asc_path: Path) -> Path:
 def _run_net(net_path: Path) -> Path:
     try:
         proc = subprocess.run(
-            ["wine", str(LTSPICE_EXE), "-b", wine_path(net_path)],
+            _ltspice_cmd("-b", _host_path(net_path)),
             capture_output=True,
             text=True,
             timeout=600,
@@ -284,7 +312,7 @@ def run_in_application(
     slots: tuple[str, ...] = tuple(str(s) for s in application["slots"])
     if len(slots) not in (1, 2):
         raise SimulationError(f"unsupported slot count: {len(slots)}")
-    src = LTSPICE_EXAMPLES_DIR / circuit_rel
+    src = CIRCUITS_DIR / circuit_rel
     if not src.exists():
         raise SimulationError(f"application circuit not found: {src}")
     lib_src = WE_SUB_DIR / lib_file

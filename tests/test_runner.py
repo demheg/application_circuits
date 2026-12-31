@@ -96,7 +96,7 @@ def test_e2e_mlcc_in_passive_filter(tmp_path):
     if entry is None:
         pytest.skip("WE MLCC library not present")
     application = {
-        "circuit": "Educational/passive.asc",
+        "circuit": "tc01_lc_ladder_lowpass.asc",
         "slots": ["C1"],
         "probe": "OUT",
     }
@@ -128,7 +128,7 @@ def test_e2e_cmc_in_transformer_circuit(tmp_path):
     if entry is None:
         pytest.skip("WE-SL1 library not present")
     application = {
-        "circuit": "Educational/Transformer.asc",
+        "circuit": "tc04_coupled_inductor_pair.asc",
         "slots": ["L1", "L2"],
         "probe": "I(R1)",
     }
